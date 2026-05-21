@@ -8,5 +8,4 @@ if [ "$(uname -s)" = "Linux" ] && [ -z "${GUINEXUS_KEEP_LD_LIBRARY_PATH:-}" ]; t
     unset LD_LIBRARY_PATH
 fi
 
-echo "Starting GuiNEXUS..."
 exec julia --threads=auto --project="$DIR" -e 'using GuiNEXUS; startGui()'

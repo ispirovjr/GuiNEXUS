@@ -1,9 +1,7 @@
 # GuiNEXUS
 
 GuiNEXUS is a source-installed desktop GUI for the `NeoNEXUS` and
-`CosmoNEXUS` cosmic-web pipelines. It is the lightweight installation path:
-no portable build scripts, no bundled distribution artifacts, and no local
-path dependencies.
+`CosmoNEXUS` cosmic-web pipelines. 
 
 `NeoNEXUS` and `CosmoNEXUS` are pulled from the Julia registries through
 `Project.toml`.
@@ -59,22 +57,23 @@ Results are written to `NEXUS_RESULT.jld2` in the selected output directory.
 
 ## Linux Notes
 
-GuiNEXUS uses WebKitGTK through `Webviews.jl`. On Linux, install the WebKitGTK
-development package before launching:
+GuiNEXUS uses WebKitGTK through `Webviews.jl`. The current Linux backend loads
+`libwebkit2gtk-4.0.so.37`, so installing only WebKitGTK 4.1 or 6.0 is not
+enough. On Linux, install the WebKitGTK 4.0 runtime package before launching:
 
 ```bash
 # Ubuntu / Debian
-sudo apt install libwebkit2gtk-4.1-dev
+sudo apt install libwebkit2gtk-4.0-37
 
 # Fedora
-sudo dnf install webkit2gtk4.1-devel
+sudo dnf install webkit2gtk4.0
 
 # Arch
 sudo pacman -S webkit2gtk
 ```
 
-If your distribution ships only WebKitGTK 4.0, install the matching package
-instead.
+If you are building other software against WebKitGTK, install the matching
+`-dev` or `-devel` package too. GuiNEXUS itself only needs the runtime library.
 
 ## Development
 
@@ -101,3 +100,11 @@ GuiNEXUS/
   test/
     runtests.jl
 ```
+
+## NeoNEXUS
+
+For more information on NeoNEXUS, CosmoNEXUS or the overall project, see respectively:
+
+https://github.com/ispirovjr/NeoNEXUS.jl
+https://github.com/ispirovjr/CosmoNEXUS.jl
+https://www.astro.rug.nl/mmf-nexus

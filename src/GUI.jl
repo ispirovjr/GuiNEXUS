@@ -51,6 +51,7 @@ Launch the GuiNEXUS desktop interface.
 """
 function startGui(; debug::Bool=false)
     println("Starting GuiNEXUS...")
+    checkLinuxGuiDependency!()
     Webviews = webviewsModule()
     return Base.invokelatest(startGui, Webviews, debug)
 end
