@@ -8,6 +8,8 @@ path dependencies.
 `NeoNEXUS` and `CosmoNEXUS` are pulled from the Julia registries through
 `Project.toml`.
 
+NB: For linux builds, you need to use the experimental linux branch. 
+
 ## Install
 
 Install Julia 1.10 or newer, then run:
@@ -101,3 +103,13 @@ GuiNEXUS/
   test/
     runtests.jl
 ```
+
+# NeoNEXUS
+
+For further information on the core NeoNEXUS package, the extension of CosmoNEXUS or the overall project, see respectively:
+
+[github.com/ispirovjr/NeoNEXUS.jl](https://github.com/ispirovjr/NeoNEXUS.jl)
+
+[github.com/ispirovjr/CosmoNEXUS.jl](https://github.com/ispirovjr/CosmoNEXUS.jl)
+
+[www.astro.rug.nl/mmf-nexus/](https://www.astro.rug.nl/mmf-nexus/)
