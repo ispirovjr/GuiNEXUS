@@ -14,6 +14,7 @@ using Pkg
 const PROJECT_DIR = abspath(@__DIR__)
 const APP_NAME = "GuiNEXUS"
 const LINUX_WEBKITGTK_LIBRARY = "libwebkit2gtk-4.0.so.37"
+const LINUX_WEBKITGTK_41_LIBRARY = "libwebkit2gtk-4.1.so.0"
 const LINUX_WEBKITGTK_PKGCONFIG = "webkit2gtk-4.0"
 
 function banner(title::AbstractString)
@@ -58,35 +59,22 @@ function hasPkgConfigPackage(package::AbstractString)
     end
 end
 
-function printLinuxWebKitGtkHelp()
-    println("  GuiNEXUS currently uses Webviews.jl, whose Linux backend loads:")
-    println("    $LINUX_WEBKITGTK_LIBRARY")
-    println("  WebKitGTK 4.1 or 6.0 packages do not provide this ABI.")
-    println()
-    println("  Install the WebKitGTK 4.0 runtime package before launching the GUI:")
-    println("    Ubuntu/Debian: sudo apt install libwebkit2gtk-4.0-37")
-    println("    Fedora:        sudo dnf install webkit2gtk4.0")
-    println("    Arch:          sudo pacman -S webkit2gtk")
-end
-
 function checkLinuxGuiDependency()
     Sys.islinux() || return nothing
 
-    println("Checking Linux GUI dependency...")
+    println("Checking Linux GUI backend...")
     if canLoadSharedLibrary(LINUX_WEBKITGTK_LIBRARY)
-        println("  WebKitGTK 4.0 runtime: found ($LINUX_WEBKITGTK_LIBRARY)")
+        println("  Native Webviews backend: available ($LINUX_WEBKITGTK_LIBRARY)")
         if hasPkgConfigPackage(LINUX_WEBKITGTK_PKGCONFIG)
             println("  WebKitGTK 4.0 pkg-config metadata: found")
         end
+    elseif canLoadSharedLibrary(LINUX_WEBKITGTK_41_LIBRARY) ||
+           hasPkgConfigPackage("webkit2gtk-4.1")
+        println("  WebKitGTK 4.1: found")
+        println("  Browser backend: selected (Webviews.jl 1.x requires WebKitGTK 4.0)")
     else
-        println("  ERROR: WebKitGTK 4.0 runtime was not found.")
-        if hasPkgConfigPackage("webkit2gtk-4.1")
-            println("  WebKitGTK 4.1 was found, but it is not compatible with this Webviews.jl backend.")
-            println()
-        end
-        printLinuxWebKitGtkHelp()
-        println()
-        exit(1)
+        println("  Native Webviews backend: unavailable")
+        println("  Browser backend: selected (no system GUI package is required)")
     end
     println()
 end

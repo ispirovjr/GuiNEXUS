@@ -505,6 +505,56 @@
     </section>
 
     <script>
+        const browserToken = "__GUINEXUS_BROWSER_TOKEN__";
+
+        if (typeof window.getThreadCount !== "function") {
+            const apiUrl = (path, query = "") =>
+                path + "?token=" + encodeURIComponent(browserToken) + query;
+
+            const browserRpc = async (method, args = []) => {
+                const response = await fetch(apiUrl("/rpc"), {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({method, args})
+                });
+                const payload = await response.json();
+                if (!response.ok || !payload.ok) {
+                    throw new Error(payload.error || "GuiNEXUS request failed");
+                }
+                return payload.result;
+            };
+
+            window.pickFile = () => browserRpc("pickFile");
+            window.pickFolder = () => browserRpc("pickFolder");
+            window.getThreadCount = () => browserRpc("getThreadCount");
+            window.runAnalysis = (request) => browserRpc("runAnalysis", [request]);
+
+            let lastCommand = 0;
+            const pollCommands = async () => {
+                try {
+                    const response = await fetch(
+                        apiUrl("/events", "&after=" + lastCommand),
+                        {cache: "no-store"}
+                    );
+                    if (response.ok) {
+                        const payload = await response.json();
+                        for (const command of payload.commands) {
+                            (0, eval)(command.code);
+                            lastCommand = command.id;
+                        }
+                    }
+                } catch (_) {
+                    // A later poll will retry while the local server is running.
+                }
+                window.setTimeout(pollCommands, 250);
+            };
+            pollCommands();
+
+            window.addEventListener("pagehide", () => {
+                navigator.sendBeacon(apiUrl("/close"), "");
+            });
+        }
+
         let shearInputMode = "tracelessDiv";
 
         (async function init() {

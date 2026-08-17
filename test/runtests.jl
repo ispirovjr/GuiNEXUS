@@ -1,5 +1,6 @@
 using Test
 using GuiNEXUS
+using HTTP
 using JLD2
 using JSON3
 
@@ -47,5 +48,47 @@ end
         @test loadTensorField(tensorPath) == tensor
 
         @test_throws ArgumentError loadTensorField(scalarPath)
+    end
+end
+
+@testset "browser fallback transport" begin
+    template = read(GuiNEXUS.resourcePath(joinpath("gui", "index.html")), String)
+    runtime = GuiNEXUS.startBrowserServer(HTTP, template; token="test-token")
+    base = "http://127.0.0.1:$(HTTP.Servers.port(runtime.server))"
+
+    try
+        forbidden = HTTP.get("$base/?token=wrong"; status_exception=false)
+        @test forbidden.status == 403
+
+        page = HTTP.get("$base/?token=test-token")
+        @test page.status == 200
+        @test occursin("GuiNEXUS", String(page.body))
+        @test !occursin(GuiNEXUS.BROWSER_TOKEN_PLACEHOLDER, String(page.body))
+
+        rpc = HTTP.post(
+            "$base/rpc?token=test-token";
+            body=JSON3.write((method="getThreadCount", args=[])),
+        )
+        rpcPayload = JSON3.read(String(rpc.body))
+        @test rpcPayload["ok"]
+        @test rpcPayload["result"] == Threads.nthreads()
+
+        GuiNEXUS.dispatchEval!(runtime.window, "window.transportTest = true")
+        events = HTTP.get("$base/events?token=test-token&after=0")
+        eventPayload = JSON3.read(String(events.body))
+        @test length(eventPayload["commands"]) == 1
+        @test eventPayload["commands"][1]["code"] == "window.transportTest = true"
+
+        invalid = HTTP.post(
+            "$base/rpc?token=test-token";
+            body=JSON3.write((method="doesNotExist", args=[])),
+            status_exception=false,
+        )
+        @test invalid.status == 400
+
+        closed = HTTP.post("$base/close?token=test-token"; body="")
+        @test closed.status == 204
+    finally
+        isopen(runtime.server) && HTTP.Servers.forceclose(runtime.server)
     end
 end

@@ -44,6 +44,38 @@ function reportError!(w, err)
     return nothing
 end
 
+analysisStarted!(w) = nothing
+analysisStopped!(w) = nothing
+
+function runAnalysisAsync!(w, json::AbstractString)
+    analysisStarted!(w)
+    Threads.@spawn begin
+        try
+            request = PipelineRequest(JSON3.read(json))
+            plots = plotsModule()
+            Base.invokelatest(
+                runPipeline,
+                request;
+                progress=(stage, message) -> sendProgress!(w, stage, message),
+                showPlot=plot -> sendPlot!(w, plot, plots),
+                plots=plots,
+            )
+            dispatchEval!(w, "window.showFinished()")
+        catch e
+            println("Analysis failed: ", e)
+            for (exc, bt) in Base.catch_stack()
+                showerror(stdout, exc, bt)
+                println()
+            end
+            flush(stdout)
+            reportError!(w, e)
+        finally
+            analysisStopped!(w)
+        end
+    end
+    return nothing
+end
+
 """
     startGui(; debug = false)
 
@@ -51,7 +83,10 @@ Launch the GuiNEXUS desktop interface.
 """
 function startGui(; debug::Bool=false)
     println("Starting GuiNEXUS...")
-    checkLinuxGuiDependency!()
+    if shouldUseBrowserGui()
+        println("Native WebKitGTK 4.0 backend unavailable; opening the browser interface.")
+        return startBrowserGui(debug=debug)
+    end
     Webviews = webviewsModule()
     return Base.invokelatest(startGui, Webviews, debug)
 end
@@ -78,30 +113,7 @@ function startGui(Webviews::Module, debug::Bool)
     end
 
     Webviews.bind(w, "runAnalysis") do args
-        json = args[1]
-        Threads.@spawn begin
-            try
-                request = PipelineRequest(JSON3.read(json))
-                plots = plotsModule()
-                Base.invokelatest(
-                    runPipeline,
-                    request;
-                    progress=(stage, message) -> sendProgress!(w, stage, message),
-                    showPlot=plot -> sendPlot!(w, plot, plots),
-                    plots=plots,
-                )
-                dispatchEval!(w, "window.showFinished()")
-            catch e
-                println("Analysis failed: ", e)
-                for (exc, bt) in Base.catch_stack()
-                    showerror(stdout, exc, bt)
-                    println()
-                end
-                flush(stdout)
-                reportError!(w, e)
-            end
-        end
-        return nothing
+        return runAnalysisAsync!(w, string(args[1]))
     end
 
     Webviews.html!(w, html)

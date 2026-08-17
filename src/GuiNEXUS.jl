@@ -15,9 +15,11 @@ using Libdl
 using NeoNEXUS
 using CosmoNEXUS
 using NPZ
+using Random
 
 const _WEBVIEWS_MODULE = Ref{Module}()
 const _PLOTS_MODULE = Ref{Module}()
+const _HTTP_MODULE = Ref{Module}()
 const LINUX_WEBKITGTK_LIBRARY = "libwebkit2gtk-4.0.so.37"
 
 function requireModule(cache::Base.RefValue{Module}, uuid::String, name::String)
@@ -28,6 +30,7 @@ function requireModule(cache::Base.RefValue{Module}, uuid::String, name::String)
 end
 
 webviewsModule() = requireModule(_WEBVIEWS_MODULE, "b7e775b7-052a-4229-9250-fe08ae90f9c6", "Webviews")
+httpModule() = requireModule(_HTTP_MODULE, "cd3eb016-35fb-5094-929b-558a96fad6f3", "HTTP")
 
 function canLoadSharedLibrary(library::AbstractString)
     handle = nothing
@@ -41,25 +44,7 @@ function canLoadSharedLibrary(library::AbstractString)
     end
 end
 
-function linuxWebKitGtkMessage()
-    return """
-    GuiNEXUS could not load $LINUX_WEBKITGTK_LIBRARY.
-
-    The Webviews.jl backend used by GuiNEXUS currently requires WebKitGTK 4.0.
-    WebKitGTK 4.1 or 6.0 packages do not provide this library.
-
-    Install the matching package and try again:
-      Ubuntu/Debian: sudo apt install libwebkit2gtk-4.0-37
-      Fedora:        sudo dnf install webkit2gtk4.0
-      Arch:          sudo pacman -S webkit2gtk
-    """
-end
-
-function checkLinuxGuiDependency!()
-    Sys.islinux() || return nothing
-    canLoadSharedLibrary(LINUX_WEBKITGTK_LIBRARY) && return nothing
-    error(chomp(linuxWebKitGtkMessage()))
-end
+nativeWebviewAvailable() = !Sys.islinux() || canLoadSharedLibrary(LINUX_WEBKITGTK_LIBRARY)
 
 function plotsModule()
     get!(ENV, "GKSwstype", "100")
@@ -70,6 +55,7 @@ include("FilePickers.jl")
 include("FileIO.jl")
 include("Pipeline.jl")
 include("GUI.jl")
+include("BrowserGUI.jl")
 
 export
     startGui,

@@ -57,23 +57,8 @@ Results are written to `NEXUS_RESULT.jld2` in the selected output directory.
 
 ## Linux Notes
 
-GuiNEXUS uses WebKitGTK through `Webviews.jl`. The current Linux backend loads
-`libwebkit2gtk-4.0.so.37`, so installing only WebKitGTK 4.1 or 6.0 is not
-enough. On Linux, install the WebKitGTK 4.0 runtime package before launching:
-
-```bash
-# Ubuntu / Debian
-sudo apt install libwebkit2gtk-4.0-37
-
-# Fedora
-sudo dnf install webkit2gtk4.0
-
-# Arch
-sudo pacman -S webkit2gtk
-```
-
-If you are building other software against WebKitGTK, install the matching
-`-dev` or `-devel` package too. GuiNEXUS itself only needs the runtime library.
+Closing the browser tab stops the local GuiNEXUS server. If no browser can be
+opened automatically, copy the printed localhost URL into a browser.
 
 ## Development
 
@@ -95,6 +80,7 @@ GuiNEXUS/
     FilePickers.jl
     Pipeline.jl
     GUI.jl
+    BrowserGUI.jl
   gui/
     index.html
   test/
